@@ -1,0 +1,4 @@
+interface:
+  display_name: "Documentation"
+  short_description: "Choose what to document, where it belongs, and how to explain it"
+  default_prompt: "Use $documentation to write or review documentation and changelog entries for this work."

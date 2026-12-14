@@ -15,6 +15,10 @@ Trace changed operations through callers, dependencies, state, failure, and rele
 coordination, duplicated policy, unnecessary indirection, speculative options, and obsolete
 migration paths; include in-scope exports/config/docs/consumers.
 
+Read affected docs and docstrings as a first-time reader. Correct stale guidance and trim
+change narration or details that belong elsewhere. Preserve changelog entries and migration
+guidance. Follow the [documentation guidance](../documentation/SKILL.md).
+
 Record material findings as: evidence → supported requirement → common cause → owned fix →
 verification; retained/deferred exceptions → reason. Prefer common-cause fixes. Preserve supported
 behavior, trust/platform constraints, and compatibility; special cases require investigation, not

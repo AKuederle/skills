@@ -22,16 +22,18 @@ handoff.
    [TDD](../tdd/SKILL.md), and mechanical work to
    [structural-code-change](../structural-code-change/SKILL.md); split mixed work accordingly. Read
    [commit](references/commits.md)/[review](references/roborev.md) mechanics before starting. Commit
-   coherent units often; create a draft PR early when a remote exists and keep it current.
+   coherent units often. Use [documentation](../documentation/SKILL.md) to decide what to
+   document and where. Create a draft PR early when a remote exists and keep it current. As soon
+   as the PR opens, link it from every changelog entry for this work.
 3. **Verify proportionately.** Follow repository requirements. Run relevant static checks and tests
    for changed paths and consumers; run long tests when affected, broader verification at readiness,
    final CI at finalization. Reuse passing evidence until inputs change; messages and commit hashes
    alone do not invalidate it. Automate repetitive edits after verifying one transformation.
 4. **Review commits.** Use asynchronous RoboRev throughout; check at natural pauses and resolve
    relevant jobs before readiness.
-5. **Ready for user review.** Check acceptance, curate reviewable commits, verify, and request
-   full-range review. Resolve concerns, update the PR, and report evidence and limits. This is not
-   merge authorization.
+5. **Ready for user review.** Check acceptance and changelog PR links, curate reviewable commits,
+   verify, and request full-range review. Resolve concerns, update the PR, and report evidence and
+   limits. This is not merge authorization.
 6. **Integrate feedback.** User-requested corrections always stay separate follow-up commits,
    including before readiness. Preserve full-range-review corrections too. Parent rebases remain
    allowed; preserve units and revalidate changed resolutions. For GitHub comments and reviews, use

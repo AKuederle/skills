@@ -119,6 +119,11 @@ The former `reviewable-commits`, `working-with-roborev`, `finish-implementation-
 `backwards-compatibility` skills are consolidated into this router's references. When upgrading,
 remove those retired installed skills so their older workflows do not remain active.
 
+### `documentation`
+
+[`documentation`](skills/documentation/) helps agents decide what readers need to know and
+where to explain it, from project overviews to API references, tutorials, and changelogs.
+
 ### `handling-pr-reviews`
 
 [`handling-pr-reviews`](skills/handling-pr-reviews/) retrieves complete GitHub feedback, tracks
