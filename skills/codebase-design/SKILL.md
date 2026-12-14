@@ -23,7 +23,8 @@ coordination, not merely code. Use domain vocabulary.
 To deepen a module, consolidate shared policy, not similar syntax. Trace configuration, ownership,
 acquisition, cancellation, and partial-failure cleanup. Use ports/adapters for real substitution,
 platform, distribution, or trust needs under repository DI conventions, not mock convenience.
-Migrate consumers, exports, docs, and obsolete paths under the compatibility policy.
+Migrate consumers, exports, and obsolete paths under the compatibility policy. Follow
+[documentation](../documentation/SKILL.md) for affected interface docs.
 
 Tips: temporary skeleton views; authorized focused subagent summaries; refreshed dependency graphs;
 start at highest leverage; deletion test: does complexity disappear or return to callers?
