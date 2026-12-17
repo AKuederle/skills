@@ -32,6 +32,10 @@ Installing the complete suite is recommended because `implement-code-change` rou
 
 After installation, run `$setup-repo` in each serious repository before the first implementation task. It establishes the repository's backwards-compatibility policy, records it in `.agents/refactor-policy.md`, installs and initializes roborev, and adds project-specific review guidance.
 
+For existing projects, updating the installed skills leaves the project's `AGENTS.md` unchanged.
+Copy the implementation rule from [repository setup](skills/setup-repo/SKILL.md#record-repository-wide-agent-guidance)
+into that file to cover discussions and reviews that turn into code changes.
+
 ## Project-local installation
 
 Omit `--global` to install the suite into the current project and create a `skills-lock.json` that the project can commit:
