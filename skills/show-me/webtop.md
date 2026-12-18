@@ -1,26 +1,33 @@
 # Disposable Webtop desktop
 
-Use rootless Podman with a working UID/GID mapping. Check `podman info` and run
-a small container if the environment is new. Ask the host administrator to fix
+Use rootless Podman with a working UID/GID mapping. Check `podman info` and verify the image is already local. Ask the host administrator to fix
 missing mapping helpers or capabilities. Keep the outer container unprivileged.
 
 Use the same trusted-tailnet check, port selection and `start_preview` function
 as in SKILL.md. The following recipe gives every authorized peer on this port
 passwordless control of the disposable desktop. Leave projects, credentials and
 host sockets unmounted by default. Copy selected demo files with `podman cp`
-or bind only an approved project directory read-only when feasible.
+or bind only an approved project directory read-only when feasible. For explicitly
+selected software rendering, set `rendering=software` before running the recipe.
 
 ```bash
 image=lscr.io/linuxserver/webtop:arch-xfce
-podman pull "$image"
+podman image exists "$image" || {
+  echo "Webtop image unavailable. Ask the user to provision $image for this rootless account." >&2
+  exit 1
+}
 gpu=()
-if [[ -r /dev/dri/renderD128 && -w /dev/dri/renderD128 ]]; then
+if [[ ${rendering:-gpu} == gpu ]]; then
   gpu=(--device /dev/dri/renderD128)
 fi
-cid=$(podman run -d --rm --timeout 7500 --shm-size=1g "${gpu[@]}" \
+if ((${#gpu[@]})) && [[ ! -r /dev/dri/renderD128 || ! -w /dev/dri/renderD128 ]]; then
+  echo "GPU render node unavailable. Ask the user to fix device access or choose software rendering." >&2
+  exit 1
+fi
+cid=$(podman run --pull=never -d --rm --timeout 7500 --shm-size=1g "${gpu[@]}" \
   -p 127.0.0.1::3000 "$image") || exit 1
 port=$(podman port "$cid" 3000/tcp | cut -d: -f2)
-curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "http://127.0.0.1:$port/" >/dev/null
+curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "http://127.0.0.1:$port/" >/dev/null || { podman stop "$cid"; exit 1; }
 # Only after the local check succeeds
 start_preview proxy "$port"
 ```

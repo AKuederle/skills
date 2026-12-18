@@ -9,6 +9,20 @@ Assume the user cannot open your filesystem, localhost, or display. Choose the s
 way they can actually inspect or interact with the result. Respect the host client's
 instructions for rendering content directly in chat.
 
+## Use only provisioned dependencies
+
+Never perform one-time setup as part of a preview. Check the chosen viewer's
+dependencies, permissions and configuration first. If anything is missing or
+broken, stop, report the exact failure and ask the user to install or repair it
+persistently on the affected machine. Name the missing tools and explain how
+to verify the fix. Resume only after verification.
+
+Do not install packages, download temporary binaries, clone clients, pull images,
+change permissions or configure services to get around a failure. Never silently
+switch viewers to mask a setup problem. Offer an already provisioned alternative
+only after explaining the problem. Temporary preview processes and copies of
+selected artifacts are expected.
+
 ## Choose a viewer
 
 1. **Static file in T3 Code.** Use an absolute Markdown link such as
@@ -33,7 +47,7 @@ instructions for rendering content directly in chat.
 4. **Desktop app.** Choose native for a quick window, existing project runtimes, or
    Android SDK access. Use [Webtop](webtop.md) for a disposable XFCE workspace,
    multi-window demonstrations, audio or smoother motion when resources permit.
-   Check available memory, storage, load and cached images before a large pull.
+   Check available memory, storage, load and local image availability first.
    Native can also show dialogs and multiple windows. Both viewers allow user input.
 
 ## Share a temporary preview
@@ -81,16 +95,13 @@ Stop early with `systemctl --user stop "$unit"`. The unit owns its temporary fil
 children and foreground Serve mapping. Proxy targets have independent lifetimes.
 Stop any extra servers you started. Leave pre-existing apps and emulators running.
 
-## Native setup and control
+## Native prerequisites and control
 
-On Arch, host-provisioned packages are `labwc wayvnc xorg-xwayland grim wtype
-wlr-randr ttf-dejavu` plus the target app's dependencies. Keep the agent sudo-free.
-For a one-time user setup, if missing, install websockify and the full noVNC client.
-
-```bash
-uv tool install websockify
-git clone --depth 1 --branch v1.6.0 https://github.com/novnc/noVNC.git ~/.local/share/show-me/novnc
-```
+Check for `labwc`, `wayvnc`, `websockify` and the target application on PATH.
+The full noVNC client must already exist at `~/.local/share/show-me/novnc`
+with `vnc.html`, `app/`, `core/` and `vendor/`. On Arch, ask the user for
+`xorg-xwayland` for X11 apps, `grim` for screenshots, `wtype` for typing and
+`wlr-randr` for display changes when needed.
 
 The helper uses a headless software compositor and a private VNC socket. Inspect
 the same display directly. Coordinate input with the user to avoid fighting for focus.
@@ -103,4 +114,4 @@ WAYLAND_DISPLAY="$display" wtype 'Example'
 
 Use app-specific automation when available, especially ADB for Android. Delete
 temporary captures after review. If the GUI fails, inspect the session logs and
-verify the app supports Wayland or Xwayland before switching backends.
+verify the app supports Wayland or Xwayland and report the cause to the user.

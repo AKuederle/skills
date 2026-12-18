@@ -10,6 +10,24 @@ bind=127.0.0.1
 runtime=${RUNTIME_DIRECTORY:?Use systemd-run with RuntimeDirectory}
 umask 077
 
+missing=()
+required=(tailscale python3 curl)
+if [[ $mode == native ]]; then
+  client=$HOME/.local/share/show-me/novnc
+  required+=(labwc wayvnc websockify "${1:?Expected an application command}")
+  for asset in vnc.html app core vendor; do
+    [[ -r $client/$asset ]] || missing+=("$client/$asset")
+  done
+fi
+for tool in "${required[@]}"; do
+  command -v -- "$tool" >/dev/null || missing+=("$tool")
+done
+if ((${#missing[@]})); then
+  printf 'Missing preview dependency: %s\n' "${missing[@]}" >&2
+  echo 'Ask the user to install or repair these dependencies before retrying.' >&2
+  exit 1
+fi
+
 # Never replace another Serve handler, including foreground sessions.
 tailscale serve status --json | python3 -c '
 import json, sys
@@ -38,7 +56,6 @@ case $mode in
     ;;
   native)
     (($#)) || exit 2
-    client=$HOME/.local/share/show-me/novnc
     mkdir "$runtime/www"
     cp -r "$client"/{app,core,vendor,vnc.html} "$runtime/www/"
     export WLR_BACKENDS=headless WLR_RENDERER=pixman
@@ -59,7 +76,10 @@ START
       [[ -S $runtime/vnc.sock ]] && break
       sleep .1
     done
-    [[ -S $runtime/vnc.sock ]]
+    [[ -S $runtime/vnc.sock ]] || {
+      echo "wayvnc socket unavailable. Check labwc and wayvnc logs." >&2
+      exit 1
+    }
     websockify --web "$runtime/www" --unix-target="$runtime/vnc.sock" "$bind:$http" &
     ;;
   *) exit 2 ;;
