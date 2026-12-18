@@ -84,6 +84,12 @@ See [the review reference](skills/implement-code-change/references/roborev.md) f
 
 ## Skills
 
+### `catch-up`
+
+[`catch-up`](skills/catch-up/) checks whether an old coding thread still needs attention.
+A full catch-up can close obsolete PRs and issues, clean up task resources, or rebase
+and push an owned feature branch. Ask for "catch up, summary only" for a read-only briefing.
+
 ### `background-gui-automation`
 
 The [`background-gui-automation`](skills/background-gui-automation/) skill routes invisible desktop GUI work through a private kwin-mcp Wayland session. Agents can operate several apps together without taking the user's focus or pointer, and stop rather than falling back to the live desktop when isolation fails.
@@ -187,3 +193,5 @@ npx -y skills@latest add . --list
 The original TDD skill was installed with the `skills` CLI from `skills/engineering/tdd/SKILL.md`; that provenance is recorded in `~/.agents/.skill-lock.json` under the `tdd` entry.
 
 Original material in this repository is available under the [MIT License](LICENSE). Material copied from Matt Pocock's repository remains subject to its [upstream MIT license](UPSTREAM_LICENSE.md). The vendored `unslop` skill remains subject to its [upstream MIT license](skills/unslop/LICENSE).
+
+[`catch-up`](skills/catch-up/) adapts Theo Browne’s [tstack skill](https://github.com/t3dotgg/tstack/tree/b4260d887cf22bd26617cdf86847138577d46414/skills/catch-up) and incorporates its GitHub comment guidance under the [upstream MIT license](skills/catch-up/LICENSE).
