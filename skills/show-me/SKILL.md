@@ -17,20 +17,20 @@ the user to provision it permanently. No temporary installs, image pulls or sile
 
 ## Browser first
 
-For interactive content or files outside T3, send a verified **Tailscale HTTPS link**.
-Serve only selected artifacts from an isolated directory on loopback. Direct file
-serving via Tailscale requires root on nexus-dev. Never use Funnel.
-
-Check `tailscale serve status --json` for occupied ports, including foreground sessions.
-Leave 443 to T3. Example for a free port and an existing server:
+Prefer **Portless with Tailscale** for web apps and interactive or non-T3 artifacts.
+Use a unique app name per session. On nexus-dev keep the local proxy unprivileged:
 
 ```bash
-systemd-run --user --collect -p RuntimeMaxSec=2h tailscale serve --https=8443 http://127.0.0.1:5173
+PORTLESS_HTTPS=0 PORTLESS_PORT=1355 portless myapp --tailscale npm run dev
 ```
 
-For projects already using Portless, `portless myapp --tailscale npm run dev` can
-allocate both ports. Share the tailnet URL. State the expiry and clean up only your
-own processes and routes.
+For selected files, run from an isolated preview directory and replace `npm run dev`
+with `sh -c 'exec python3 -m http.server "$PORT" -b 127.0.0.1'`.
+Verify and share the printed **Tailscale HTTPS** link. Only the local proxy uses HTTP.
+
+For an already-running loopback server, use `tailscale serve --https=8443 http://127.0.0.1:5173`
+after checking `tailscale serve status --json` for a free port. Leave 443 to T3.
+Never use Funnel. Set and report an expiry. Stop only your own previews.
 
 ## Desktop fallback
 
