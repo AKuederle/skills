@@ -22,13 +22,13 @@ The equivalent explicit Git URL is:
 npx skills add https://github.com/AKuederle/skills.git --list
 ```
 
-Install the complete suite globally for Codex:
+Install the general-purpose suite globally for Codex. **Only install [`show-me`](skills/show-me/) for agents deployed on a remote headless machine.** On those machines, omit `--exclude show-me` from the commands below to include it.
 
 ```bash
-npx skills add AKuederle/skills --skill '*' --global --agent codex --yes
+npx skills add AKuederle/skills --skill '*' --exclude show-me --global --agent codex --yes
 ```
 
-Installing the complete suite is recommended because `implement-code-change` routes work through several companion skills. Installing only the router leaves those relative references unresolved.
+Installing the general-purpose suite is recommended because `implement-code-change` routes work through several companion skills. Installing only the router leaves those relative references unresolved.
 
 After installation, run `$setup-repo` in each serious repository before the first implementation task. It establishes the repository's backwards-compatibility policy, records it in `.agents/refactor-policy.md`, installs and initializes roborev, and adds project-specific review guidance.
 
@@ -41,7 +41,7 @@ into that file to cover discussions and reviews that turn into code changes.
 Omit `--global` to install the suite into the current project and create a `skills-lock.json` that the project can commit:
 
 ```bash
-npx skills add AKuederle/skills --skill '*' --agent codex --yes
+npx skills add AKuederle/skills --skill '*' --exclude show-me --agent codex --yes
 ```
 
 Project-local installation is useful for testing a new skill version in one repository without changing the globally installed copy.
@@ -51,7 +51,7 @@ Project-local installation is useful for testing a new skill version in one repo
 Releases use repository-wide semantic-version tags because the implementation skills depend on one another. Install an immutable release with:
 
 ```bash
-npx skills add 'AKuederle/skills#v0.8.0' --skill '*' --global --agent codex --yes
+npx skills add 'AKuederle/skills#v0.8.0' --skill '*' --exclude show-me --global --agent codex --yes
 ```
 
 Installations that follow the default branch can be updated with:
@@ -157,6 +157,16 @@ user, records it in `.agents/refactor-policy.md`, initializes RoboRev, and adds 
 
 The explicitly invoked [`setup-roborev-panel`](skills/setup-roborev-panel/) configures the optional
 `feature_ready` panel and its rubrics, preserving existing settings. Setup does not run reviews.
+
+### `show-me`
+
+Install [`show-me`](skills/show-me/) only for agents deployed on a remote headless machine.
+It helps the agent share files and Android emulators through T3 Code, publish interactive
+previews over Tailscale, and launch a temporary native or container desktop for GUI apps.
+
+```bash
+npx skills add AKuederle/skills --skill show-me --global --agent codex --yes
+```
 
 ### `structural-code-change`
 
