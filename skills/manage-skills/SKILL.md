@@ -1,45 +1,39 @@
 ---
 name: manage-skills
-description: Manage installed skills across computers. Use for installation, removal, version checks, updates, synchronization, troubleshooting and onboarding. For editing skill source, use create-custom-skill or update-custom-skill.
+description: Use when installing, removing, checking, upgrading, syncing or troubleshooting skills, or onboarding a machine.
 ---
 
 # Manage skills
 
-Use `~/.agent-configs` for routine selection PRs and applying merged changes.
-Reserve separate development clones for infrastructure experiments. See README.md
-for the reviewed bootstrap URL, installed sync_script path and onboarding.
-Use init to clone and select an existing profile. For a new one, register it on
-a branch with profile register NAME --inherit BASE and publish before init.
-Never stage .local.toml. Offer import preview when adopting existing installations.
+Run `uv run "$sync_script" COMMAND` from `~/.agent-configs`. See [README.md](README.md)
+for the script path, bootstrap and profile registration. Keep `.local.toml`
+untracked. Reserve development clones for infrastructure experiments.
 
-1. For every management task, check Git state, machine selection, provider paths,
-   required tools and GitHub access. Run `uv run "$sync_script" check`
-   from the configuration checkout on the corresponding device before changes.
-   Check accessible targets separately. Report missing skills, available upstream
-   changes, conflicts, failed checks and setup problems even if unrelated to the
-   request. Never infer remote installation from local files or silently update
-   unrelated skills. Mark inaccessible machines unverified.
-2. Verify origin, clean main and fast-forward before branching. The agent owns
-   branch creation, selective staging, committing, pushing, PRs and review.
-   Use the helper's add, update or remove on a feature branch for the requested
-   machines only. Review source, scope and generated diff. Preserve unrelated work.
-   Never hand-edit pins or install directly. Manual installs are only for explicit
-   temporary tests in a disposable home and working directory.
-3. Open a PR for every persistent change. A direct instruction to put a specific
-   skill on specified machines authorizes merging that scoped configuration PR
-   after review, successful checks and required approvals. Otherwise ask before
-   merging unless already authorized. Do not extend this to unrelated source PRs.
-4. Return your checkout to main after merge. Immediately try to sync each affected
-   running device with easy, already authorized access, including the local device
-   when targeted. Prefer a linked environment or existing noninteractive SSH route.
-   Check the active profile before running the installed helper's sync in
-   ~/.agent-configs and verify status afterward. Do not wake devices, install
-   access tools or wait for unreachable hosts. Offline or inaccessible devices
-   are pending, not failures. The 15-minute timer catches up when enabled.
-   Report actual sync errors on reachable devices separately. Never stash, reset
-   or switch someone else's branch. Removal leaves installed copies in place.
+## Check every time
 
-5. Inspect `uv run "$sync_script" logs --since today` on reachable devices for
-   timer failures. A dirty checkout is a failed update even on a feature branch.
-   Report it to the user with the affected device and inspect git status. Never
-   label it offline or clear local changes. Keep sensitive journal data local.
+Verify origin, Git state, active profile, provider paths and GitHub access.
+Run `check` and inspect `logs --since today` on each reachable target.
+Report missing skills, upstream changes, conflicts and setup issues, including
+unrelated findings. Keep sensitive logs local. Never clear another task's work.
+
+## Change selections
+
+The agent owns Git. Branch from clean, fast-forwarded main. Use `add`, `update`
+or `remove` only for requested profiles. Review generated pins and open a PR.
+Never hand-edit pins. Manual installs require an explicit request for an
+isolated temporary test.
+
+A direct request to put a specific skill on specified machines authorizes
+merging that selection PR after review, passing checks and required approvals.
+Otherwise ask unless already authorized. Source PRs need separate authorization.
+
+## Deliver after merge
+
+Return your checkout to main. Immediately try affected devices via existing
+authorized access. Verify the profile, run `sync`, then confirm with `status`.
+Removal leaves installed copies in place.
+
+- Offline or inaccessible devices are pending. Don't wake them or wait.
+  The 15-minute timer catches up where enabled.
+- Dirty checkouts fail even on feature branches. Inspect `git status` and
+  report the affected device and error. Clean feature branches defer sync.
