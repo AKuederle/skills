@@ -108,9 +108,33 @@ The shared folder is `~/.agents/skills` for Codex. Selected providers use links
 at `~/.gemini/config/skills` (antigravity) and `~/.claude/skills` (claude-code).
 Missing links trigger repair. Independent copies require manual review.
 
-Optional systemd user unit examples live in templates. Set PATH to include your
-tools and verify authentication in the user service environment before enabling
-the timer. Setup never enables scheduled installs.
+## Delivery after merge
+
+Try immediate sync on reachable, targeted machines. Offline devices are pending.
+On each Linux device, after the first successful sync, enable the user timer
+with the installed helper. Verify the unit PATH includes uv, gh, git, node and
+npx and that GitHub credentials work in the user service environment.
+
+```sh
+units="$HOME/.config/systemd/user"
+mkdir -p "$units"
+ln -s "$HOME/.agents/skills/manage-skills/templates/agent-sync.service" "$units/"
+ln -s "$HOME/.agents/skills/manage-skills/templates/agent-sync.timer" "$units/"
+systemctl --user daemon-reload
+systemctl --user enable --now agent-sync.timer
+systemctl --user list-timers agent-sync.timer
+```
+
+Every quarter hour, sync --scheduled defers busy checkouts and clean feature branches.
+A dirty checkout fails the update on any branch and records the error in the user journal. On clean main it compares the remote tip with HEAD and the last
+successful profile and revision in Git's local metadata. A match avoids both
+pull and installation. Failed installs are retried. Manual sync always checks
+the installed files. A missed timer runs when the user manager resumes.
+Inspect the user service journal from any directory with
+`uv run "$sync_script" logs --since today -n 100`. The default is 50 entries.
+Resolve dirty files with the owner, then retry. Never reset or stash automatically. Disable with
+`systemctl --user disable --now agent-sync.timer`. Reload systemd after
+updating the templates. Optional settings outside the skill locks are separate.
 
 Run offline tests here with
 `uv run --python '>=3.11' --no-project python -m unittest discover -s tests`.

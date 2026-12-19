@@ -186,11 +186,19 @@ def git(*args):
     return subprocess.check_output(["git", *args], text=True, timeout=120, env=github_env()).strip()
 
 
+def require_clean():
+    changes = git("status", "--porcelain")
+    if changes:
+        raise ValueError(f"Update failed: dirty checkout at {Path.cwd()} "
+                         f"(changes: {len(changes.splitlines())}). Run git status before retrying.")
+
+
 def clean_main():
     if Path(git("rev-parse", "--show-toplevel")).resolve() != Path.cwd():
         raise ValueError("Run from the checkout root")
-    if git("branch", "--show-current") != "main" or git("status", "--porcelain"):
-        raise ValueError("Skipped: expected a clean main branch")
+    require_clean()
+    if git("branch", "--show-current") != "main":
+        raise ValueError("Expected main branch")
     if git("rev-parse", "--abbrev-ref", "@{u}") != "origin/main":
         raise ValueError("Expected main to track origin/main")
     if git("rev-list", "origin/main..HEAD"):
@@ -207,13 +215,39 @@ def refresh(offline):
 
 
 @contextmanager
-def exclusive():
+def exclusive(scheduled=False):
     with Path(git("rev-parse", "--git-path", "agent-sync.lock")).open("a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
+            if scheduled:
+                yield False
+                return
             raise ValueError("Another agent-sync command is running") from None
-        yield
+        yield True
+
+
+def sync_checkout(scheduled=False, offline=False):
+    require_clean()
+    if scheduled and git("branch", "--show-current") != "main":
+        print("Pending: clean checkout is not on main")
+        return
+    name = active()
+    stamp = Path(git("rev-parse", "--git-path", "agent-sync.applied"))
+    if scheduled:
+        clean_main()
+        remote = git("ls-remote", "--exit-code", "origin", "refs/heads/main").split()[0]
+        if remote == git("rev-parse", "HEAD"):
+            if stamp.exists() and stamp.read_text() == f"{name} {remote}":
+                print("Already applied")
+                return
+            # A previous pull may have succeeded before installation failed.
+            offline = True
+    refresh(offline)
+    name = active()
+    revision = git("rev-parse", "HEAD")
+    inspect_profile(profiles(), name, "sync")
+    stamp.write_text(f"{name} {revision}")
 
 
 def profiles():
@@ -361,6 +395,9 @@ def import_local(config, name, apply):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    logs = commands.add_parser("logs", help="Read the agent-sync user service journal")
+    logs.add_argument("-n", "--lines", type=int, default=50)
+    logs.add_argument("--since")
     setup = commands.add_parser("init")
     setup.add_argument("--repo", required=True)
     setup.add_argument("--profile", "--machine")
@@ -382,19 +419,31 @@ def main():
         sub.add_argument("--all", action="store_true")
     importer = commands.add_parser("import")
     importer.add_argument("--apply", action="store_true")
-    commands.add_parser("sync").add_argument("--no-pull", action="store_true")
+    mode = commands.add_parser("sync").add_mutually_exclusive_group()
+    mode.add_argument("--no-pull", action="store_true")
+    mode.add_argument("--scheduled", action="store_true")
     for action in ("status", "check"):
         commands.add_parser(action)
     args = parser.parse_args()
+    if args.command == "logs":
+        if args.lines < 1:
+            parser.error("--lines must be positive")
+        cmd = ["journalctl", "--user", "--unit=agent-sync.service", "--no-pager",
+               "--output=short-iso", f"--lines={args.lines}"]
+        if args.since:
+            cmd.append(f"--since={args.since}")
+        subprocess.run(cmd, check=True)
+        return
     if args.command == "init":
         return init(args)
     if args.command == "sync" or getattr(args, "operation", "") == "switch":
         if ROOT.is_symlink() or Path.cwd() != ROOT.resolve():
             raise ValueError(f"Run from {ROOT} only")
-    with exclusive():
+    with exclusive(getattr(args, "scheduled", False)) as acquired:
+        if not acquired:
+            return print("Pending: another command is running")
         if args.command == "sync":
-            active()
-            refresh(args.no_pull)
+            return sync_checkout(args.scheduled, args.no_pull)
         config = profiles()
         if args.command == "import":
             return import_local(config, active(), args.apply)

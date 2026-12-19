@@ -29,8 +29,17 @@ Never stage .local.toml. Offer import preview when adopting existing installatio
    skill on specified machines authorizes merging that scoped configuration PR
    after review, successful checks and required approvals. Otherwise ask before
    merging unless already authorized. Do not extend this to unrelated source PRs.
-4. Return your checkout to main after merge. Run explicit sync on authorized
-   targets only. It pulls automatically. Never stash, reset or switch another
-   task's branch to bypass a busy checkout. Recheck
-   status. Distinguish merged selections from verified installations. Removal
-   stops management only. Report remaining local copies and pending devices.
+4. Return your checkout to main after merge. Immediately try to sync each affected
+   running device with easy, already authorized access, including the local device
+   when targeted. Prefer a linked environment or existing noninteractive SSH route.
+   Check the active profile before running the installed helper's sync in
+   ~/.agent-configs and verify status afterward. Do not wake devices, install
+   access tools or wait for unreachable hosts. Offline or inaccessible devices
+   are pending, not failures. The 15-minute timer catches up when enabled.
+   Report actual sync errors on reachable devices separately. Never stash, reset
+   or switch someone else's branch. Removal leaves installed copies in place.
+
+5. Inspect `uv run "$sync_script" logs --since today` on reachable devices for
+   timer failures. A dirty checkout is a failed update even on a feature branch.
+   Report it to the user with the affected device and inspect git status. Never
+   label it offline or clear local changes. Keep sensitive journal data local.

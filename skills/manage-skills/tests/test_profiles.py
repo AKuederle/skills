@@ -91,3 +91,45 @@ class CheckoutTests(unittest.TestCase):
         imported = sync.read(path)["skills"]
         self.assertEqual(list(imported), ["demo"])
         self.assertEqual(imported["demo"]["sourceUrl"], "https://github.com/org/tools.git")
+
+    def test_scheduled_unchanged_and_advanced(self):
+        self.cli("sync", "--no-pull")
+        with patch.object(sync, "inspect_profile") as inspect:
+            self.cli("sync", "--scheduled")
+            inspect.assert_not_called()
+            sync.git("-C", "../origin", "commit", "-qm", "advance", "--allow-empty")
+            self.cli("sync", "--scheduled")
+            inspect.assert_called_once()
+            self.assertEqual(sync.git("rev-parse", "HEAD"), sync.git("-C", "../origin", "rev-parse", "HEAD"))
+
+    def test_scheduled_busy_cases(self):
+        with patch.object(sync, "inspect_profile") as inspect:
+            with sync.exclusive():
+                self.cli("sync", "--scheduled")
+            Path("untracked").touch()
+            with self.assertRaisesRegex(ValueError, "dirty checkout"):
+                self.cli("sync", "--scheduled")
+            Path("untracked").unlink()
+            sync.git("switch", "-qc", "feature")
+            self.cli("sync", "--scheduled")
+            inspect.assert_not_called()
+
+    def test_scheduled_retries_failed_install(self):
+        with patch.object(sync, "inspect_profile", side_effect=[ValueError("failed"), None]) as inspect:
+            with self.assertRaises(ValueError):
+                self.cli("sync", "--scheduled")
+            self.cli("sync", "--scheduled")
+            self.assertEqual(inspect.call_count, 2)
+
+    def test_dirty_feature_branch_fails_before_network(self):
+        sync.git("switch", "-qc", "feature")
+        Path("config.toml").write_text("dirty")
+        with self.assertRaisesRegex(ValueError, "dirty checkout"):
+            self.cli("sync", "--scheduled")
+
+    def test_logs(self):
+        with patch.object(sync.subprocess, "run") as run:
+            self.cli("logs", "--since", "2 hours ago", "-n", "25")
+            run.assert_called_once_with(["journalctl", "--user", "--unit=agent-sync.service",
+                                         "--no-pager", "--output=short-iso", "--lines=25",
+                                         "--since=2 hours ago"], check=True)

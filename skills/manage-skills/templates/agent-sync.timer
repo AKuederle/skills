@@ -2,8 +2,9 @@
 Description=Check merged skill selections every 15 minutes
 
 [Timer]
-OnStartupSec=2min
-OnUnitInactiveSec=15min
+OnCalendar=*-*-* *:00/15:00
+Persistent=true
+AccuracySec=15s
 
 [Install]
 WantedBy=timers.target
