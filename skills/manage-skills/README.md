@@ -8,19 +8,22 @@ a separate configuration checkout. Only that checkout contains machine lockfiles
 Install Git, Node.js with npx, uv and the GitHub CLI. Run `gh auth login` and
 `gh auth setup-git` for restricted sources. The helper uses the GitHub CLI
 credential helper for HTTPS Git operations and disables Skills telemetry.
-Use the helper from a reviewed source checkout. Reuse existing clones.
+Keep production separate from development. Reuse clones only for their intended role.
+For bootstrap, clone the helper source separately and check out a reviewed release
+commit. Skip this step when a managed helper is already available.
 Replace OWNER/CONFIG with your configuration repository. The standard configuration
 directory is `~/.agent-configs`.
 
 ```sh
-mkdir -p "$HOME/Documents/repos/github"
-gh repo clone AKuederle/skills "$HOME/Documents/repos/github/skills"
+mkdir -p "$HOME/.local/share"
+gh repo clone AKuederle/skills "$HOME/.local/share/manage-skills"
+git -C "$HOME/.local/share/manage-skills" checkout --detach REVIEWED_SHA
 gh repo clone OWNER/CONFIG "$HOME/.agent-configs"
-sync_script="$HOME/Documents/repos/github/skills/skills/manage-skills/scripts/agent-sync.py"
+sync_script="$HOME/.local/share/manage-skills/skills/manage-skills/scripts/agent-sync.py"
 cd "$HOME/.agent-configs"
 ```
 
-For a new repository, create `config.toml` with a section per machine.
+For a new repository, in the development checkout only, create `config.toml` with a section per machine.
 
 ```toml
 [machines.dev]
@@ -40,6 +43,10 @@ A new machine without a lock needs its first selection. Do not refresh unrelated
 ## Publish a selection
 
 ```sh
+# Separate development clone, only needed on authoring computers
+mkdir -p "$HOME/Documents/repos/github"
+gh repo clone OWNER/CONFIG "$HOME/Documents/repos/github/agent-config"
+cd "$HOME/Documents/repos/github/agent-config"
 git switch -c pin-design-skill
 uv run "$sync_script" add vercel-labs/agent-skills web-design-guidelines dev build
 git diff -- machines
@@ -71,7 +78,9 @@ scoped configuration merge after review and successful checks.
 ## Restore on the target after merge
 
 ```sh
-git switch main
+cd "$HOME/.agent-configs"
+# Stop if dirty or on another branch. Never edit or switch branches here.
+test "$(git branch --show-current)" = main && test -z "$(git status --porcelain)" || exit 1
 git pull --ff-only
 uv run "$sync_script" status dev
 uv run "$sync_script" sync dev

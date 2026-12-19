@@ -5,10 +5,12 @@ description: Manage installed skills across computers. Use for installation, rem
 
 # Manage skills
 
-Use `~/.agent-configs` for the configuration checkout and
-`~/Documents/repos/github/skills` for this tool's source. Verify remotes before
-using either. Respect explicit overrides. Reuse an existing checkout and flag any
-path mismatch instead of moving it or making a second copy. See README.md for setup.
+Use `~/.agent-configs` exclusively for production on each device. Verify the
+remote, clean working tree and main branch before fast-forwarding. Never edit,
+commit or switch branches there. Use a separate development checkout at
+`~/Documents/repos/github/agent-config` for PRs and experiments. Verify both
+remotes match. Use a reviewed helper revision in production, never a development
+branch. See README.md for bootstrap and the sync_script path.
 
 1. For every management task, check Git state, machine selection, provider paths,
    required tools and GitHub access. Run `uv run "$sync_script" check MACHINE`
