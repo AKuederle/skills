@@ -1,110 +1,116 @@
 # manage-skills
 
-Keep global skills at selected GitHub commits across computers. Each computer pulls
-a separate configuration checkout. Only that checkout contains machine lockfiles.
+Each machine pulls a configuration repository into `~/.agent-configs`. A profile
+selects a native global skills lock and providers. Only an explicit sync changes
+installed skills. Git publication belongs to the user or agent.
 
-## Set up a new computer
+## Bootstrap
 
-Install Git, Node.js with npx, uv and the GitHub CLI. Run `gh auth login` and
-`gh auth setup-git` for restricted sources. The helper uses the GitHub CLI
-credential helper for HTTPS Git operations and disables Skills telemetry.
-Keep production separate from development. Reuse clones only for their intended role.
-For bootstrap, clone the helper source separately and check out a reviewed release
-commit. Skip this step when a managed helper is already available.
-Replace OWNER/CONFIG with your configuration repository. The standard configuration
-directory is `~/.agent-configs`.
+Install Git, Node.js with npx, uv and gh. Run `gh auth login` and
+`gh auth setup-git`. Review the helper source and use its full Git commit in
+place of REVISION. Replace OWNER/CONFIG and dev with your repo and profile.
 
 ```sh
-mkdir -p "$HOME/.local/share"
-gh repo clone AKuederle/skills "$HOME/.local/share/manage-skills"
-git -C "$HOME/.local/share/manage-skills" checkout --detach REVIEWED_SHA
-gh repo clone OWNER/CONFIG "$HOME/.agent-configs"
-sync_script="$HOME/.local/share/manage-skills/skills/manage-skills/scripts/agent-sync.py"
-cd "$HOME/.agent-configs"
+bootstrap=https://raw.githubusercontent.com/AKuederle/skills/REVISION/skills/manage-skills/scripts/agent-sync.py
+uv run "$bootstrap" init --repo OWNER/CONFIG --profile dev
+cd ~/.agent-configs
+uv run "$bootstrap" check
+# Resolve conflicts before applying
+uv run "$bootstrap" sync
 ```
 
-For a new repository, in the development checkout only, create `config.toml` with a section per machine.
+Init verifies tools, authentication and origin, clones or fast-forwards main and
+writes only the ignored `.local.toml` selection. It preserves an existing selection.
+Without --profile on a new device it tries an exact hostname match. Multiple
+devices can select the same profile. No device ID or credentials go into Git.
+
+Include manage-skills in your machine locks to bootstrap it during first sync.
+After that, use the installed helper. It updates itself last.
+
+```sh
+sync_script="$HOME/.agents/skills/manage-skills/scripts/agent-sync.py"
+uv run "$sync_script" profile list
+uv run "$sync_script" profile show
+uv run "$sync_script" profile switch build
+uv run "$sync_script" profile switch build --confirm
+```
+
+Switch previews the target against this device. Confirmation writes the selection
+without installing or removing anything. A missing or retired profile blocks sync.
+
+## Create a configuration or register another profile
+
+Start a GitHub repository with main, a root `.gitignore` containing
+`/.local.toml`, and `config.toml` like this:
 
 ```toml
 [machines.dev]
-agents = ["codex", "claude-code", "antigravity"]
-
-[machines.build]
-agents = ["codex"]
+agents = ["codex", "antigravity"]
 ```
 
-## Check before every management task
+On a setup branch at the checkout root, use the reviewed bootstrap script to
+create the first lock. After the helper has reached its default branch, run
+`uv run "$bootstrap" add AKuederle/skills manage-skills dev`.
+Review and merge the configuration PR before init. To add a profile later use
+`profile register build --inherit dev` on a branch. It copies the selected
+providers and lock for review. Adjust providers in config.toml as needed.
+Publish through a PR, then initialize the new machine.
 
-Run `uv run "$sync_script" check dev` on the corresponding machine. This read-only
-check uses GitHub trees to compare the pinned skill directory with the default branch.
-Report missing skills, conflicts, changed sources and unavailable checks.
-A new machine without a lock needs its first selection. Do not refresh unrelated pins.
+## Routine management
 
-## Publish a selection
+Run from the operational checkout. Use separate development clones for
+infrastructure experiments. Check every accessible device before changes.
+Status is local. Check also compares GitHub directory trees at the pinned
+commit and default branch. Report unknown results, conflicts and missing skills.
 
 ```sh
-# Separate development clone, only needed on authoring computers
-mkdir -p "$HOME/Documents/repos/github"
-gh repo clone OWNER/CONFIG "$HOME/Documents/repos/github/agent-config"
-cd "$HOME/Documents/repos/github/agent-config"
-git switch -c pin-design-skill
+uv run "$sync_script" status
+uv run "$sync_script" check
+uv run "$sync_script" import
+```
+
+Import previews global GitHub pins. On a branch, `import --apply` adds eligible
+entries to the active profile without replacing existing selections. Review
+untracked skills and older entries without commits individually. Import reads
+recorded metadata and checks file presence. It does not verify local content.
+
+From clean main, fast-forward and create a feature branch. Examples of selection
+changes follow. Omit targets for the active profile, list targets or use --all.
+
+```sh
 uv run "$sync_script" add vercel-labs/agent-skills web-design-guidelines dev build
-git diff -- machines
-git add machines/dev/.skill-lock.json machines/build/.skill-lock.json
-git diff --cached
-git commit -m "Pin web design skill"
-git push -u origin HEAD
-gh pr create --fill
-```
-
-The helper resolves one GitHub skill in a temporary home using the global Skills
-CLI. It writes that entry to each selected machine and preserves other pins.
-Use the same owner/repository syntax for any GitHub repository you can read.
-Review skill contents before trusting a revision. Lockfiles reveal source names
-and paths, so limit access appropriately.
-
-```sh
-uv run "$sync_script" update web-design-guidelines dev
+uv run "$sync_script" update web-design-guidelines --all
 uv run "$sync_script" remove web-design-guidelines build
 ```
 
-Update follows the source's default branch. Remove drops the selection only.
-Report remaining local copies. Never manually install except for explicitly requested disposable tests.
+Add and update resolve one GitHub skill in a disposable home through the global
+Skills CLI. They preserve unrelated pins and skip unchanged skill directories.
+Credentials stay local. Review generated files under `machines/PROFILE/.skill-lock.json`.
+Commit only intended changes and push the branch. Open a PR and follow the
+authorization rules in SKILL.md. After merge, return to clean main.
 
-Use PRs for all persistent changes. Ask before merging unless authorized.
-An explicit request to install a named skill on named machines authorizes the
-scoped configuration merge after review and successful checks.
-
-## Restore on the target after merge
+## Apply
 
 ```sh
-cd "$HOME/.agent-configs"
-# Stop if dirty or on another branch. Never edit or switch branches here.
-test "$(git branch --show-current)" = main && test -z "$(git status --porcelain)" || exit 1
-git pull --ff-only
-uv run "$sync_script" status dev
-uv run "$sync_script" sync dev
+uv run "$sync_script" sync
 ```
 
-Status prints JSON. Sync installs missing or outdated pins from commit-specific
-GitHub URLs. It skips unrelated skills and reports same-name source conflicts.
-It can overwrite edits to managed skills during upgrades. Status checks recorded
-commits and file presence, not file contents. Use standard home paths. The CLI keeps the shared
-copy in `~/.agents/skills` for Codex and links it into
-[Claude Code](https://code.claude.com/docs/en/skills) at `~/.claude/skills`
-and [Antigravity](https://antigravity.google/docs/skills/) at
-`~/.gemini/config/skills` when selected. A missing link triggers a reinstall.
-An independent directory or link to a different source reports a conflict.
-Compare and back up existing copies before moving them aside.
+Sync requires the registered operational checkout, clean main tracking origin/main,
+no unpublished commits and an exclusive lock. It runs a fast-forward-only pull
+before reading the profile. A failed pull stops installation. `sync --no-pull`
+skips the Git transfer for testing. Missing skills may still require network access.
+A provider conflict blocks all installs. A later installation failure may leave
+earlier skills applied. Fix the issue and rerun. Removal stops management and
+leaves local files alone. Back up edits before upgrades. Status checks metadata
+and paths, not file contents.
 
-Claude Code 2.1.277+ can read [project AGENTS.md](https://code.claude.com/docs/en/memory)
-as a fallback. This does not change its personal skill directory or replace
-`~/.claude/CLAUDE.md`.
-The helper does not schedule pulls or manage provider settings.
+The shared folder is `~/.agents/skills` for Codex. Selected providers use links
+at `~/.gemini/config/skills` (antigravity) and `~/.claude/skills` (claude-code).
+Missing links trigger repair. Independent copies require manual review.
 
-For agent-assisted use, record the helper path, machine names and review policy
-in your configuration repository's AGENTS.md. Keep the helper itself outside
-its managed selection so that upgrades are explicit.
+Optional systemd user unit examples live in templates. Set PATH to include your
+tools and verify authentication in the user service environment before enabling
+the timer. Setup never enables scheduled installs.
 
-Run offline tests from this directory with
+Run offline tests here with
 `uv run --python '>=3.11' --no-project python -m unittest discover -s tests`.

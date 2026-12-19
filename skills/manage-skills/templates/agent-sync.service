@@ -1,0 +1,8 @@
+[Unit]
+Description=Apply merged skill selections
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.agent-configs
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env uv run %h/.agents/skills/manage-skills/scripts/agent-sync.py sync
