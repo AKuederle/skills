@@ -11,7 +11,7 @@ credential helper for HTTPS Git operations and disables Skills telemetry.
 Install the helper once on each computer after it is available on the default branch.
 
 ```sh
-npx -y skills@1.11.0 add AKuederle/skills --skill agent-sync -g -a codex -y
+npx -y skills@1.11.0 add AKuederle/skills --skill agent-sync -g -a codex claude-code antigravity -y
 sync_script="$HOME/.agents/skills/agent-sync/scripts/agent-sync.py"
 ```
 
@@ -20,7 +20,7 @@ For a new repository, create `config.toml` with a section per machine.
 
 ```toml
 [machines.dev]
-agents = ["codex", "claude-code"]
+agents = ["codex", "claude-code", "antigravity"]
 
 [machines.build]
 agents = ["codex"]
@@ -62,8 +62,18 @@ uv run "$sync_script" sync dev
 Status prints JSON. Sync installs missing or outdated pins from commit-specific
 GitHub URLs. It skips unrelated skills and reports same-name source conflicts.
 It can overwrite edits to managed skills during upgrades. Status checks recorded
-commits and file presence, not file contents. Use standard home paths for Codex
-and Claude Code. The helper does not schedule pulls or manage provider settings.
+commits and file presence, not file contents. Use standard home paths. The CLI keeps the shared
+copy in `~/.agents/skills` for Codex and links it into
+[Claude Code](https://code.claude.com/docs/en/skills) at `~/.claude/skills`
+and [Antigravity](https://antigravity.google/docs/skills/) at
+`~/.gemini/config/skills` when selected. A missing link triggers a reinstall.
+An independent directory or link to a different source reports a conflict.
+Compare and back up existing copies before moving them aside.
+
+Claude Code 2.1.277+ can read [project AGENTS.md](https://code.claude.com/docs/en/memory)
+as a fallback. This does not change its personal skill directory or replace
+`~/.claude/CLAUDE.md`.
+The helper does not schedule pulls or manage provider settings.
 
 For agent-assisted use, record the helper path, machine names and review policy
 in your configuration repository's AGENTS.md. Keep the helper itself outside

@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -45,3 +46,21 @@ class SyncTests(unittest.TestCase):
             home = Path(tmp)
             (home / ".agents/skills/demo").mkdir(parents=True)
             self.assertEqual(sync.state(home, "demo", ENTRY, ["codex"]), "conflict")
+
+    def test_provider_links(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            folder = home / ".agents/skills/demo"
+            folder.mkdir(parents=True)
+            (folder / "SKILL.md").touch()
+            (home / sync.LOCK).write_text(json.dumps({"version": 3, "skills": {"demo": ENTRY}}))
+            for agent in ("antigravity", "claude-code"):
+                target = home / sync.PROVIDERS[agent] / "demo"
+                target.parent.mkdir(parents=True)
+                self.assertEqual(sync.state(home, "demo", ENTRY, [agent]), "missing")
+                target.symlink_to(folder)
+                self.assertEqual(sync.state(home, "demo", ENTRY, [agent]), "current")
+                target.unlink()
+                target.mkdir()
+                (target / "SKILL.md").touch()
+                self.assertEqual(sync.state(home, "demo", ENTRY, [agent]), "conflict")

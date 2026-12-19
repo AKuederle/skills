@@ -14,6 +14,11 @@ import tempfile
 import tomllib
 
 LOCK = Path(".agents/.skill-lock.json")
+PROVIDERS = {
+    "codex": ".agents/skills",
+    "claude-code": ".claude/skills",
+    "antigravity": ".gemini/config/skills",
+}
 CLI = ["npx", "-y", "skills@1.11.0"]
 NAME = r"[a-zA-Z0-9][a-zA-Z0-9_.-]*"
 
@@ -107,13 +112,21 @@ def state(home, name, entry, agents):
         entry["source"], entry["skillPath"]
     ):
         return "conflict"
+    missing = False
+    for agent in agents:
+        target = home / PROVIDERS[agent] / name
+        if target.is_symlink() or target.exists():
+            if target.resolve() != folder.resolve():
+                return "conflict"
+        else:
+            missing = True
     if not local:
         return "conflict" if folder.exists() else "missing"
     if local.get("commit") != entry["commit"]:
         return "outdated"
     if not (folder / "SKILL.md").is_file():
         return "missing"
-    if "claude-code" in agents and not (home / ".claude/skills" / name / "SKILL.md").is_file():
+    if missing:
         return "missing"
     return "current"
 
@@ -139,7 +152,7 @@ def main():
         if not agents or not isinstance(agents, list):
             raise ValueError("Set agents for each machine")
         for agent in agents:
-            if agent not in ("codex", "claude-code"):
+            if agent not in PROVIDERS:
                 raise ValueError(f"Unsupported agent: {agent}")
         path = Path("machines") / machine / LOCK.name
         if not path.exists() and args.command != "add":
