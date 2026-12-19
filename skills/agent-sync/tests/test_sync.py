@@ -1,0 +1,43 @@
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+from argparse import Namespace
+from unittest.mock import patch
+
+script = Path(__file__).resolve().parents[1] / "scripts/agent-sync.py"
+spec = importlib.util.spec_from_file_location("sync", script)
+sync = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sync)
+ENTRY = dict(source="org/tools", sourceType="github", commit="a" * 40,
+             skillPath="skills/demo/SKILL.md")
+
+
+class SyncTests(unittest.TestCase):
+    def test_pins(self):
+        self.assertEqual(sync.pinned("demo", ENTRY),
+                         f"https://github.com/org/tools/tree/{'a' * 40}/skills/demo")
+        for field, value in [("source", "https://other/repo"), ("commit", "main"),
+                             ("skillPath", "../SKILL.md")]:
+            with self.assertRaises(ValueError):
+                sync.pinned("demo", {**ENTRY, field: value})
+
+    def test_selection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = [Path(tmp) / machine / sync.LOCK.name for machine in ("a", "b")]
+            locks = {p: sync.read(p) for p in paths}
+            args = Namespace(command="add", repo="org/tools", skill="demo")
+            with patch.object(sync, "resolve", return_value=ENTRY) as resolve:
+                sync.change(args, locks)
+                resolve.assert_called_once()
+            self.assertEqual(paths[0].read_bytes(), paths[1].read_bytes())
+            args.command = "remove"
+            sync.change(args, {paths[0]: locks[paths[0]]})
+            self.assertEqual(sync.read(paths[0])["skills"], {})
+            self.assertEqual(sync.read(paths[1])["skills"]["demo"], ENTRY)
+
+    def test_existing_untracked_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            (home / ".agents/skills/demo").mkdir(parents=True)
+            self.assertEqual(sync.state(home, "demo", ENTRY, ["codex"]), "conflict")

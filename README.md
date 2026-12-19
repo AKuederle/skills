@@ -94,6 +94,10 @@ and push an owned feature branch. Ask for "catch up, summary only" for a read-on
 
 The [`background-gui-automation`](skills/background-gui-automation/) skill routes invisible desktop GUI work through a private kwin-mcp Wayland session. Agents can operate several apps together without taking the user's focus or pointer, and stop rather than falling back to the live desktop when isolation fails.
 
+### `agent-sync`
+
+[`agent-sync`](skills/agent-sync/README.md) records GitHub skill revisions per machine and restores them globally with the Skills CLI.
+
 ### `create-custom-skill`
 
 [`create-custom-skill`](skills/create-custom-skill/) asks whether a new skill is user-wide,
