@@ -5,6 +5,7 @@
 # ///
 """Manage per-machine GitHub skill pins from a configuration checkout."""
 import argparse
+from functools import cache
 import json
 import os
 from pathlib import Path
@@ -131,10 +132,40 @@ def state(home, name, entry, agents):
     return "current"
 
 
+@cache
+def tree(repo, ref):
+    try:
+        data = json.loads(subprocess.check_output(
+            ["gh", "api", f"repos/{repo}/git/trees/{ref}?recursive=1"], timeout=30
+        ))
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+    if data.get("truncated"):
+        return None
+    paths = {item["path"]: item["sha"] for item in data["tree"]}
+    paths[""] = data["sha"]
+    return paths
+
+
+def upstream(entry):
+    repo = entry["source"]
+    current = tree(repo, "HEAD")
+    if current is None:
+        return "unknown"
+    path = entry["skillPath"]
+    if path not in current:
+        return "missing upstream"
+    directory = path.rpartition("/")[0]
+    baseline = tree(repo, entry["commit"])
+    if baseline is None or path not in baseline:
+        return "unknown"
+    return "current" if baseline[directory] == current[directory] else "changed"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for action in ("add", "update", "remove", "sync", "status"):
+    for action in ("add", "update", "remove", "sync", "status", "check"):
         sub = commands.add_parser(action)
         if action == "add":
             sub.add_argument("repo")
@@ -169,7 +200,10 @@ def main():
         if args.command == "sync" and status in ("missing", "outdated"):
             install(url, name, agents, home)
             status = state(home, name, entry, agents)
-        result[name] = status
+        if args.command == "check":
+            result[name] = {"local": status, "upstream": upstream(entry)}
+        else:
+            result[name] = status
     print(json.dumps(result, indent=2))
     if args.command == "sync" and any(v != "current" for v in result.values()):
         raise SystemExit(1)

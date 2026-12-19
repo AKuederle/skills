@@ -1,6 +1,6 @@
 ---
 name: update-custom-skill
-description: Update an installed agent skill at its original source using skills lockfiles, create a PR for user-managed sources, and reinstall the updated version. Ask before copying third-party skills into the personal repository.
+description: Update an installed agent skill at its original source using skills lockfiles, create a PR for user-managed sources, and hand distribution to manage-skills. Ask before copying third-party skills into the personal repository.
 ---
 
 # Update a custom skill
@@ -34,22 +34,11 @@ For this workflow, every GitHub repository the user can access is **user-managed
 
 For a customized copy, preserve upstream provenance and attribution with its resources, for example in existing license notices or upstream metadata. The new installation's lock entry must identify the personal source; duplicate source metadata is not required. Correct any existing source metadata that would misleadingly identify the copied skill's authoring source. Do not put a machine-specific checkout path into distributed provenance.
 
-## Validate, publish, and reinstall every update
+## Publish and distribute
 
-Use available system skill-authoring guidance to validate the changed skill and any changed helpers. Check discovery with `npx -y skills@latest add . --list` from the source checkout. Commit, push, and create or update the PR for the requested changes. Do not merge unless asked. Link the PR through the host's PR-linking tool when available.
-
-Immediately reinstall the changed skill from the pushed PR head. Do this after each subsequent revision too; an open PR is not a reason to leave the old version installed. Use the source repository's GitHub URL, exact pushed commit SHA, and skill directory, for example:
-
-```sh
-npx -y skills@latest add 'https://github.com/OWNER/REPO/tree/HEAD_SHA/SKILL_DIRECTORY' --skill NAME --global --agent codex --yes
-```
-
-Preserve installation scope and existing agent targets. For project installations, run in the saved target project directory and omit `--global`. Preserve copy mode with `--copy` when recorded. Install only the affected skill, not the whole collection. Use an equivalent revision-specific Git source for other supported hosts. Do not install from unchanged `main` or from a temporary checkout path that loses remote provenance.
-
-Every custom skill not exclusive to the current project must be installed through `npx skills`. If such a skill was previously copied manually or linked directly to source, migrate that installation to `npx skills` after publishing the update, preserving scope and agent targets. If a fork supplied the PR head, install from that fork's pushed commit and report both the PR's target repository and the source now recorded in the lock.
-
-For a project-authored skill whose source is already its active installation directory, the source edit itself updates the installed skill. Verify it there; do not install a second copy through `npx skills`.
-
-Verify installed files match the updated source, and the appropriate lock entry now points to that repository, skill path, and pushed revision. After copying a third-party skill, verify that the lock points to the personal source. Preserve unrelated entries and report target-project lockfile changes separately. A commit pin is intentional; a later refresh after merge must explicitly select the desired branch or release.
-
-Return the PR link, source location, installation scope and revision, and validation result. If installation fails, report that separately from successful publication and do not claim the update is installed.
+Validate the source and helpers, review the diff, push a feature branch and open a PR.
+Link it when supported. Ask before merging source changes unless explicitly authorized.
+For requested distribution, hand off to `manage-skills` after source merge. Preserve
+the intended scope. If unsupported, report the gap instead of installing directly.
+Manual installs are allowed only for explicitly requested temporary tests in a
+disposable home and project. Report publication and confirmed installation separately.

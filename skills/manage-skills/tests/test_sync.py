@@ -64,3 +64,12 @@ class SyncTests(unittest.TestCase):
                 target.mkdir()
                 (target / "SKILL.md").touch()
                 self.assertEqual(sync.state(home, "demo", ENTRY, [agent]), "conflict")
+
+    def test_upstream_compares_only_skill_subtree(self):
+        def snapshot(sha):
+            return {"skills/demo": sha, "skills/demo/SKILL.md": "file"}
+
+        for head, expected in [(None, "unknown"), ({}, "missing upstream"),
+                               (snapshot("old"), "current"), (snapshot("new"), "changed")]:
+            with patch.object(sync, "tree", side_effect=[head, snapshot("old")]):
+                self.assertEqual(sync.upstream(ENTRY), expected)

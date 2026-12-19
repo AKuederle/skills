@@ -1,4 +1,4 @@
-# agent-sync
+# manage-skills
 
 Keep global skills at selected GitHub commits across computers. Each computer pulls
 a separate configuration checkout. Only that checkout contains machine lockfiles.
@@ -8,14 +8,18 @@ a separate configuration checkout. Only that checkout contains machine lockfiles
 Install Git, Node.js with npx, uv and the GitHub CLI. Run `gh auth login` and
 `gh auth setup-git` for restricted sources. The helper uses the GitHub CLI
 credential helper for HTTPS Git operations and disables Skills telemetry.
-Install the helper once on each computer after it is available on the default branch.
+Use the helper from a reviewed source checkout. Reuse existing clones.
+Replace OWNER/CONFIG with your configuration repository. The standard configuration
+directory is `~/.agent-configs`.
 
 ```sh
-npx -y skills@1.11.0 add AKuederle/skills --skill agent-sync -g -a codex claude-code antigravity -y
-sync_script="$HOME/.agents/skills/agent-sync/scripts/agent-sync.py"
+mkdir -p "$HOME/Documents/repos/github"
+gh repo clone AKuederle/skills "$HOME/Documents/repos/github/skills"
+gh repo clone OWNER/CONFIG "$HOME/.agent-configs"
+sync_script="$HOME/Documents/repos/github/skills/skills/manage-skills/scripts/agent-sync.py"
+cd "$HOME/.agent-configs"
 ```
 
-Clone your configuration repository and run the following commands at its root.
 For a new repository, create `config.toml` with a section per machine.
 
 ```toml
@@ -26,15 +30,24 @@ agents = ["codex", "claude-code", "antigravity"]
 agents = ["codex"]
 ```
 
+## Check before every management task
+
+Run `uv run "$sync_script" check dev` on the corresponding machine. This read-only
+check uses GitHub trees to compare the pinned skill directory with the default branch.
+Report missing skills, conflicts, changed sources and unavailable checks.
+A new machine without a lock needs its first selection. Do not refresh unrelated pins.
+
 ## Publish a selection
 
 ```sh
+git switch -c pin-design-skill
 uv run "$sync_script" add vercel-labs/agent-skills web-design-guidelines dev build
 git diff -- machines
 git add machines/dev/.skill-lock.json machines/build/.skill-lock.json
 git diff --cached
 git commit -m "Pin web design skill"
-git push
+git push -u origin HEAD
+gh pr create --fill
 ```
 
 The helper resolves one GitHub skill in a temporary home using the global Skills
@@ -49,11 +62,16 @@ uv run "$sync_script" remove web-design-guidelines build
 ```
 
 Update follows the source's default branch. Remove drops the selection only.
-Uninstall locally with `npx -y skills@1.11.0 remove NAME -g` if appropriate.
+Report remaining local copies. Never manually install except for explicitly requested disposable tests.
 
-## Restore on the target
+Use PRs for all persistent changes. Ask before merging unless authorized.
+An explicit request to install a named skill on named machines authorizes the
+scoped configuration merge after review and successful checks.
+
+## Restore on the target after merge
 
 ```sh
+git switch main
 git pull --ff-only
 uv run "$sync_script" status dev
 uv run "$sync_script" sync dev
