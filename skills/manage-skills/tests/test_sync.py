@@ -23,6 +23,13 @@ class SyncTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 sync.pinned("demo", {**ENTRY, field: value})
 
+    def test_hidden_source_directory(self):
+        entry = dict(ENTRY, skillPath=".agents/skills/demo/SKILL.md")
+        self.assertTrue(sync.pinned("demo", entry).endswith("/.agents/skills/demo"))
+        for path in ("./demo/SKILL.md", ".agents/../SKILL.md", "a//SKILL.md"):
+            with self.assertRaises(ValueError):
+                sync.pinned("demo", dict(entry, skillPath=path))
+
     def test_selection(self):
         with tempfile.TemporaryDirectory() as tmp:
             paths = [Path(tmp) / machine / sync.LOCK.name for machine in ("a", "b")]

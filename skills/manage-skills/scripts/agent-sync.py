@@ -51,7 +51,7 @@ def pinned(name, entry):
     parts = entry["skillPath"].split("/")
     if parts[-1] != "SKILL.md" or entry["sourceType"] != "github":
         raise ValueError(f"Unsupported source for {name}")
-    directory = "/".join(check(part) for part in parts[:-1])
+    directory = "/".join(check(part, rf"\.?{NAME}") for part in parts[:-1])
     return f"https://github.com/{repo}/tree/{sha}/{directory}"
 
 
