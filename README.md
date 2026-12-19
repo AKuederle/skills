@@ -94,13 +94,15 @@ and push an owned feature branch. Ask for "catch up, summary only" for a read-on
 
 The [`background-gui-automation`](skills/background-gui-automation/) skill routes invisible desktop GUI work through a private kwin-mcp Wayland session. Agents can operate several apps together without taking the user's focus or pointer, and stop rather than falling back to the live desktop when isolation fails.
 
+### `manage-skills`
+
+[`manage-skills`](skills/manage-skills/README.md) records GitHub skill revisions per machine and restores them globally with the Skills CLI.
+
 ### `create-custom-skill`
 
-[`create-custom-skill`](skills/create-custom-skill/) asks whether a new skill is user-wide,
-exclusive to the current project, or reusable across suitable projects. Project-only skills stay
-in that project. Reusable source goes into this repository through a PR and is installed with
-`npx skills` from the pushed PR commit, globally or into the current project as selected.
-All custom skills that are not exclusive to one project use this installer and its source lockfile.
+[`create-custom-skill`](skills/create-custom-skill/) asks where reusable skills belong before writing them,
+offering the user’s private and public repositories unless already specified. Project-only skills stay
+in that project. Reusable source goes through a PR. Use `manage-skills` for distribution.
 
 ### `update-custom-skill`
 
@@ -108,8 +110,8 @@ All custom skills that are not exclusive to one project use this installer and i
 lockfiles and edits user-managed source through a PR. Every GitHub repository the user can access
 counts as user-managed. When the installation is behind upstream, the skill explains the differences
 and asks how to integrate them before editing or reinstalling. For third-party sources, it asks before
-making a personal copy, preserves upstream attribution, and records the new source. Each update
-immediately refreshes the affected installation from the pushed commit while preserving scope.
+making a personal copy, preserves upstream attribution, and records the new source. After merge,
+use `manage-skills` to distribute requested changes.
 
 ### `implement-code-change`
 
