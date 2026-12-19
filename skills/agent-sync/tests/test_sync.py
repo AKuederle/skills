@@ -9,7 +9,7 @@ script = Path(__file__).resolve().parents[1] / "scripts/agent-sync.py"
 spec = importlib.util.spec_from_file_location("sync", script)
 sync = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sync)
-ENTRY = dict(source="org/tools", sourceType="github", commit="a" * 40,
+ENTRY = dict(skillFolderHash="abc", source="org/tools", sourceType="github", commit="a" * 40,
              skillPath="skills/demo/SKILL.md")
 
 
@@ -31,6 +31,10 @@ class SyncTests(unittest.TestCase):
                 sync.change(args, locks)
                 resolve.assert_called_once()
             self.assertEqual(paths[0].read_bytes(), paths[1].read_bytes())
+            args.command = "update"
+            with patch.object(sync, "resolve", return_value={**ENTRY, "commit": "b" * 40}):
+                sync.change(args, locks)
+            self.assertEqual(sync.read(paths[0])["skills"]["demo"], ENTRY)
             args.command = "remove"
             sync.change(args, {paths[0]: locks[paths[0]]})
             self.assertEqual(sync.read(paths[0])["skills"], {})

@@ -84,7 +84,10 @@ def change(args, locks):
         skills = lock["skills"]
         if args.command == "remove":
             del skills[name]
-        elif not skills.get(name) or skills[name]["commit"] != entry["commit"]:
+        elif not skills.get(name) or any(
+            skills[name].get(key) != entry[key]
+            for key in ("skillFolderHash", "skillPath")
+        ):
             skills[name] = entry
         else:
             continue
