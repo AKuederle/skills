@@ -100,8 +100,8 @@ The [`background-gui-automation`](skills/background-gui-automation/) skill route
 
 ### `create-custom-skill`
 
-[`create-custom-skill`](skills/create-custom-skill/) asks whether a new skill is user-wide,
-exclusive to the current project, or reusable across suitable projects. Project-only skills stay
+[`create-custom-skill`](skills/create-custom-skill/) asks where reusable skills belong before writing them,
+offering the user’s private and public repositories unless already specified. Project-only skills stay
 in that project. Reusable source goes through a PR. Use `manage-skills` for distribution.
 
 ### `update-custom-skill`
