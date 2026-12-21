@@ -32,17 +32,46 @@ For an already-running loopback server, use `tailscale serve --https=8443 http:/
 after checking `tailscale serve status --json` for a free port. Leave 443 to T3.
 Never use Funnel. Set and report an expiry. Stop only your own previews.
 
-## Desktop fallback
+## Desktop apps with Screen Relay
 
-Only share with trusted tailnet peers. Native control grants access as the agent.
+Share only with trusted tailnet peers. The viewer link grants control. Native apps run
+as the agent. Prefer a disposable desktop when the app can run inside it.
 
-- **Native** for lightweight previews or existing runtimes. Run labwc with
-  `WLR_BACKENDS=headless WLR_RENDERER=pixman`. Start the app and wayvnc inside
-  labwc’s session so they inherit its display. Bridge a private wayvnc socket through
-  loopback websockify with the full noVNC client. Link to
-  `/vnc.html?autoconnect=true&resize=scale` for the mobile keyboard toolbar.
-- **Rootless Webtop** for disposable multi-window demos, audio or smoother motion
-  when resources allow. Use `cid=$(podman run --pull=never --rm -d --timeout 7200 --shm-size=1g -p 127.0.0.1::3000 lscr.io/linuxserver/webtop:arch-xfce)`.
-  Add `--device /dev/dri/renderD128` for GPU access. Proxy the port from
-  `podman port "$cid" 3000/tcp`. For agent control inside this image, use
-  `abc`, `DISPLAY=:1` and `XAUTHORITY=/config/.XDG/Xauthority`.
+Choose a free Tailscale HTTPS port (`https_port`) as above. Set `origin` to
+`https://<machine-tailnet-DNS-name>:<https_port>` without a trailing slash.
+Use one of these pre-provisioned modes. Never accept a first-run install prompt.
+
+**Native** for a single app that needs the host runtime. Check `screen-relay doctor`
+for the engine and X11 dependencies. Use a unique `name` and free local `port`.
+Replace `myapp` with the app command.
+
+```bash
+screen-relay up -d --name "$name" --desktop none --mic off --port "$port" --public "$origin"
+screen-relay run --name "$name" -- myapp
+screen-relay screenshot --name "$name" preview.png
+target="127.0.0.1:$port"
+```
+
+**Rootless Podman** for a full XFCE desktop. The local image starts Screen Relay
+on container port 8080 as an unprivileged user. Copy only the files needed for the
+demo. Run apps via `podman exec "$cid" screen-relay run -- myapp`.
+
+```bash
+cid=$(podman run --pull=never --rm -d --timeout 7200 --shm-size=512m \
+  -p 127.0.0.1::8080 localhost/screen-relay:xfce --public "$origin")
+target=$(podman port "$cid" 8080/tcp)
+podman logs "$cid"
+```
+
+Wait for the Viewer URL and inspect the desktop before sharing. For XFCE, use
+`podman exec "$cid" screen-relay screenshot /tmp/preview.png` then
+`podman cp "$cid":/tmp/preview.png preview.png`.
+
+Publish with `tailscale serve --bg --https="$https_port" "http://$target"`.
+Verify HTTPS and share the full Viewer URL including its private `#token=…`
+fragment only with the requester. Keep the microphone off unless requested.
+
+Schedule cleanup before sharing and report the expiry (at most two hours for
+the container). On failure or expiry, verify the route still points to your
+target, remove it with `tailscale serve --https="$https_port" off`, then run
+`screen-relay down --name "$name"` or `podman stop "$cid"` as appropriate.

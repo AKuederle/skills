@@ -164,7 +164,8 @@ The explicitly invoked [`setup-roborev-panel`](skills/setup-roborev-panel/) conf
 
 Install [`show-me`](skills/show-me/) only for agents deployed on a remote headless machine.
 It helps the agent share files and Android emulators through T3 Code, publish interactive
-previews over Tailscale, and launch a temporary native or container desktop for GUI apps.
+previews over Tailscale, and stream GUI apps with Screen Relay on the host or in a
+disposable rootless Podman container with XFCE.
 
 ```bash
 npx skills add AKuederle/skills --skill show-me --global --agent codex --yes
