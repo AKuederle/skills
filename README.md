@@ -171,6 +171,16 @@ disposable rootless Podman container with XFCE.
 npx skills add AKuederle/skills --skill show-me --global --agent codex --yes
 ```
 
+For desktop previews, provision Screen Relay with its X11 engine on the remote
+host. Build the [XFCE image](skills/show-me/desktop/Dockerfile) once as the
+same user who runs rootless Podman. From the repository root, run
+
+```sh
+podman build -t localhost/screen-relay:xfce skills/show-me/desktop
+```
+
+Rebuild after changing the Dockerfile. The skill uses only the local image.
+
 ### `structural-code-change`
 
 The [`structural-code-change`](skills/structural-code-change/) skill handles behavior-preserving refactoring and mechanical changes under a green baseline. It rejects tests that merely assert names, paths, deleted source text, or other implementation details.
